@@ -23,9 +23,17 @@ pnpm test
 pnpm build
 ```
 
-For OS-specific requirements, the pinned pnpm installation steps and production startup, see [INSTALL_AND_RUN.md](./INSTALL_AND_RUN.md). For expected demo behavior, file-validation checks, browser inference smoke tests and export verification, see [DEMO_TESTING_GUIDE.md](./DEMO_TESTING_GUIDE.md).
+For OS-specific requirements, pinned pnpm installation and production startup, see [INSTALL_AND_RUN.md](./INSTALL_AND_RUN.md). For a detailed Arabic computer setup/run guide and verified test record, see [docs/RUNBOOK_AR.md](./docs/RUNBOOK_AR.md). For feature tests and browser inference checks, see [DEMO_TESTING_GUIDE.md](./DEMO_TESTING_GUIDE.md).
 
-The web app is a React/Vite frontend with a prepared Express/tRPC backend. The application performs inference in the browser, and the backend currently serves health and starter platform routes only; the configured managed MySQL database is not used to store video or analysis sessions.
+The web app is a React/Vite frontend with a prepared Express/tRPC backend. Video inference runs in the browser; the backend serves health and starter platform routes and does not receive video files or persist analysis sessions. TensorFlow.js and COCO-SSD model assets are downloaded from their public host on first inference.
+
+## Screenshots
+
+These screenshots show the local demo dashboard (not a live camera or a completed inference result):
+
+![FlowSight dashboard screenshot](./docs/screenshots/flowsight-desktop.png)
+
+The Arabic runbook includes the verified test record, installation commands, video workflow, privacy notes and troubleshooting steps.
 
 ## How to use
 
@@ -70,7 +78,7 @@ Current scope: one local video at a time, sampled-frame object detection, approx
 
 ## Attribution
 
-Created by **Yossif Alkfas**. Site developer: **Yossif Alkfas**. Contact: **01270903132** (kept here while the repository is private; remove it before making the repository public unless you explicitly intend to publish it).
+Created by **Yossif Alkfas**. Site developer: **Yossif Alkfas**.
 
 ## License
 
