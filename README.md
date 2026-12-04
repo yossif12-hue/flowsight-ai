@@ -23,6 +23,8 @@ pnpm test
 pnpm build
 ```
 
+For OS-specific requirements, the pinned pnpm installation steps and production startup, see [INSTALL_AND_RUN.md](./INSTALL_AND_RUN.md). For expected demo behavior, file-validation checks, browser inference smoke tests and export verification, see [DEMO_TESTING_GUIDE.md](./DEMO_TESTING_GUIDE.md).
+
 The web app is a React/Vite frontend with a prepared Express/tRPC backend. The application performs inference in the browser, and the backend currently serves health and starter platform routes only; the configured managed MySQL database is not used to store video or analysis sessions.
 
 ## How to use
