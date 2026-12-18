@@ -13,7 +13,7 @@ function getForgeConfig() {
 
   if (!forgeUrl || !forgeKey) {
     throw new Error(
-      "Storage config missing: set MANUS_API_URL and MANUS_API_KEY",
+      "Storage config missing: set MANUS_API_URL and MANUS_API_KEY"
     );
   }
 
@@ -24,11 +24,16 @@ function normalizeKey(relKey: string): string {
   return relKey.replace(/^\/+/, "");
 }
 
-function ensureSpacePrefix(relKey: string, prefix: "public/" | "private/"): string {
+function ensureSpacePrefix(
+  relKey: string,
+  prefix: "public/" | "private/"
+): string {
   const normalized = normalizeKey(relKey);
   if (normalized.startsWith(prefix)) return normalized;
   if (normalized.startsWith("public/") || normalized.startsWith("private/")) {
-    throw new Error(`Storage key "${normalized}" conflicts with target space "${prefix}"`);
+    throw new Error(
+      `Storage key "${normalized}" conflicts with target space "${prefix}"`
+    );
   }
   return `${prefix}${normalized}`;
 }
@@ -49,7 +54,7 @@ function appendHashSuffix(relKey: string): string {
 export async function storagePut(
   relKey: string,
   data: Buffer | Uint8Array | string,
-  contentType = "application/octet-stream",
+  contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
   const { forgeUrl, forgeKey } = getForgeConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
@@ -96,7 +101,7 @@ export async function storagePut(
 export async function storagePutPublic(
   relKey: string,
   data: Buffer | Uint8Array | string,
-  contentType = "application/octet-stream",
+  contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
   return storagePut(ensureSpacePrefix(relKey, "public/"), data, contentType);
 }
@@ -110,9 +115,13 @@ export async function storagePutPublic(
 export async function storagePutPrivate(
   relKey: string,
   data: Buffer | Uint8Array | string,
-  contentType = "application/octet-stream",
+  contentType = "application/octet-stream"
 ): Promise<{ key: string }> {
-  const { key } = await storagePut(ensureSpacePrefix(relKey, "private/"), data, contentType);
+  const { key } = await storagePut(
+    ensureSpacePrefix(relKey, "private/"),
+    data,
+    contentType
+  );
   return { key };
 }
 
@@ -121,7 +130,9 @@ export async function storagePutPrivate(
  * `storagePutPublic()` for public assets, or issuing a short-lived URL via
  * `storageGetSignedUrl(key, 300)` after backend authorization for `private/` files.
  */
-export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
+export async function storageGet(
+  relKey: string
+): Promise<{ key: string; url: string }> {
   const key = normalizeKey(relKey);
   return { key, url: `/manus-storage/${key}` };
 }
@@ -132,7 +143,7 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
  */
 export async function storageGetSignedUrl(
   relKey: string,
-  expiresSeconds?: number,
+  expiresSeconds?: number
 ): Promise<string> {
   const { forgeUrl, forgeKey } = getForgeConfig();
   const key = normalizeKey(relKey);

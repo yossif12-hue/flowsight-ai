@@ -1,7 +1,10 @@
 import type { Express } from "express";
 import { ENV } from "./env";
 
-function isStorageGatewayKeyAllowed(rawKey: string, modeRaw: string | undefined): boolean {
+function isStorageGatewayKeyAllowed(
+  rawKey: string,
+  modeRaw: string | undefined
+): boolean {
   if (!rawKey) return false;
   let current = rawKey;
   for (let i = 0; i < 3; i++) {
@@ -12,9 +15,10 @@ function isStorageGatewayKeyAllowed(rawKey: string, modeRaw: string | undefined)
       return false;
     }
     const cleaned = decoded.replace(/^\/+/, "");
-    if (!cleaned || cleaned.includes("\\") || cleaned.includes("\0")) return false;
+    if (!cleaned || cleaned.includes("\\") || cleaned.includes("\0"))
+      return false;
     const segs = cleaned.split("/");
-    if (segs.some((seg) => !seg || seg === "." || seg === "..")) return false;
+    if (segs.some(seg => !seg || seg === "." || seg === "..")) return false;
     if (segs[0].toLowerCase() === "private") return false;
     if (decoded === current) break;
     current = decoded;
@@ -33,7 +37,9 @@ export function registerStorageProxy(app: Express) {
       res.status(400).send("Missing storage key");
       return;
     }
-    if (!isStorageGatewayKeyAllowed(key, process.env.MANUS_STORAGE_GATEWAY_MODE)) {
+    if (
+      !isStorageGatewayKeyAllowed(key, process.env.MANUS_STORAGE_GATEWAY_MODE)
+    ) {
       res.set("Cache-Control", "no-store");
       res.status(404).send("Not Found");
       return;
@@ -47,7 +53,7 @@ export function registerStorageProxy(app: Express) {
     try {
       const forgeUrl = new URL(
         "v1/storage/presign/get",
-        ENV.forgeApiUrl.replace(/\/+$/, "") + "/",
+        ENV.forgeApiUrl.replace(/\/+$/, "") + "/"
       );
       forgeUrl.searchParams.set("path", key);
 
@@ -57,7 +63,9 @@ export function registerStorageProxy(app: Express) {
 
       if (!forgeResp.ok) {
         const body = await forgeResp.text().catch(() => "");
-        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
+        console.error(
+          `[StorageProxy] forge error: ${forgeResp.status} ${body}`
+        );
         res.status(502).send("Storage backend error");
         return;
       }
