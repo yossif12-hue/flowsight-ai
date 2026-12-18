@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en">
-
   <head>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+      content="width=device-width, initial-scale=1.0, maximum-scale=1"
+    />
     <title>FlowSight AI — Intelligent Traffic Monitoring</title>
     <!-- THIS IS THE START OF A COMMENT BLOCK, BLOCK TO BE DELETED: Google Fonts here, example:
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,9 +16,16 @@
 
   <body>
     <div id="root"></div>
-    <script src="/api/platform/config.js"></script>
+    <script>
+      window.__MANUS_CONFIG_READY__ = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/api/platform/config.js";
+        script.onload = resolve;
+        script.onerror = () =>
+          reject(new Error("Platform configuration failed to load."));
+        document.head.appendChild(script);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
-
   </body>
-
 </html>

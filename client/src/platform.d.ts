@@ -7,5 +7,6 @@ declare global {
       apiUrl: string;
       apiBrowserKey: string;
     };
+    __MANUS_CONFIG_READY__?: Promise<void>;
   }
 }

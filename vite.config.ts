@@ -195,6 +195,24 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // TensorFlow is a deliberately lazy-loaded browser inference chunk.
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("/node_modules/")) return undefined;
+          const packageName = id.split("/node_modules/").pop()?.split("/")[0];
+          if (!packageName) return undefined;
+          if (
+            packageName === "@tensorflow" ||
+            packageName === "@tensorflow-models"
+          ) {
+            return "tensorflow";
+          }
+          return `vendor-${packageName.replace(/^@/, "").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+        },
+      },
+    },
   },
   server: {
     host: true,
