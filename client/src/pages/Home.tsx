@@ -175,6 +175,8 @@ export default function Home() {
   }, [results, sample]);
   function choose(f?: File) {
     if (!f) return;
+    abortRef.current?.abort();
+    setRunning(false);
     setError("");
     const why = isSupportedVideo(f);
     if (why) {
@@ -189,6 +191,7 @@ export default function Home() {
     setProgress(0);
     setActiveFrame(0);
     setStatus("Video ready · Run analysis to inspect sampled frames.");
+    if (inputRef.current) inputRef.current.value = "";
   }
   async function run() {
     if (!videoRef.current || !file) return;

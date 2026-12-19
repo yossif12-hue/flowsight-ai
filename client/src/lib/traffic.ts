@@ -28,6 +28,15 @@ function abortError() {
   return error;
 }
 
+const VIDEO_WAIT_TIMEOUT_MS = 15_000;
+const MAX_SAMPLED_FRAMES = 600;
+
+function timeoutError(message: string) {
+  const error = new Error(message);
+  error.name = "TimeoutError";
+  return error;
+}
+
 export function isSupportedVideo(file: File): string | null {
   const allowed = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"];
   const extensions = [".mp4", ".webm", ".ogg", ".mov"];
@@ -107,7 +116,8 @@ export function assignTrackIds(
 
 export function waitForVideoMetadata(
   video: HTMLVideoElement,
-  signal: AbortSignal
+  signal: AbortSignal,
+  timeoutMs = VIDEO_WAIT_TIMEOUT_MS
 ): Promise<number> {
   if (signal.aborted) return Promise.reject(abortError());
   if (video.readyState >= 1) {
@@ -118,7 +128,12 @@ export function waitForVideoMetadata(
     );
   }
   return new Promise((resolve, reject) => {
+    const timeout = globalThis.setTimeout(
+      () => finish(timeoutError("Timed out while reading video metadata.")),
+      timeoutMs
+    );
     const cleanup = () => {
+      globalThis.clearTimeout(timeout);
       video.removeEventListener("loadedmetadata", onMetadata);
       video.removeEventListener("error", onError);
       signal.removeEventListener("abort", onAbort);
@@ -154,7 +169,8 @@ export function waitForVideoMetadata(
 export function seekVideoTo(
   video: HTMLVideoElement,
   time: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  timeoutMs = VIDEO_WAIT_TIMEOUT_MS
 ): Promise<void> {
   if (signal.aborted) return Promise.reject(abortError());
   if (!Number.isFinite(time) || time < 0)
@@ -163,7 +179,12 @@ export function seekVideoTo(
     return Promise.resolve();
   return new Promise((resolve, reject) => {
     let settled = false;
+    const timeout = globalThis.setTimeout(
+      () => finish(timeoutError("Timed out while seeking to a video frame.")),
+      timeoutMs
+    );
     const cleanup = () => {
+      globalThis.clearTimeout(timeout);
       video.removeEventListener("seeked", onReady);
       video.removeEventListener("loadeddata", onReady);
       video.removeEventListener("error", onError);
@@ -222,7 +243,18 @@ export async function analyzeVideo(
     return { totalFrames: 0, interval: 0 };
   }
   const model = await loadVehicleModel(onStatus);
-  const frameInterval = Math.max(0.35, Math.min(1.25, total / 240));
+  if (signal.aborted) {
+    model.dispose();
+    onStatus("Analysis cancelled.");
+    return { totalFrames: 0, interval: 0 };
+  }
+  // Keep memory bounded for long clips while retaining the existing cadence
+  // for ordinary short clips.
+  const frameInterval = Math.max(
+    0.35,
+    Math.min(1.25, total / 240),
+    total / MAX_SAMPLED_FRAMES
+  );
   let previous: Detection[] = [];
   let nextId = 1;
   const seen = new Set<number>();

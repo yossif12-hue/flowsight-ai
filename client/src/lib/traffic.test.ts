@@ -160,6 +160,19 @@ describe("traffic analysis helpers", () => {
     expect(video.activeCount("error")).toBe(0);
   });
 
+  it("times out metadata wait and removes listeners", async () => {
+    const video = new FakeVideo();
+    await expect(
+      waitForVideoMetadata(
+        video as unknown as HTMLVideoElement,
+        new AbortController().signal,
+        5
+      )
+    ).rejects.toHaveProperty("name", "TimeoutError");
+    expect(video.activeCount("loadedmetadata")).toBe(0);
+    expect(video.activeCount("error")).toBe(0);
+  });
+
   it("cleans all seek listeners after a successful frame seek", async () => {
     const video = new FakeVideo();
     video.readyState = 1;
@@ -195,6 +208,22 @@ describe("traffic analysis helpers", () => {
     );
     controller.abort();
     await expect(pending).rejects.toHaveProperty("name", "AbortError");
+    expect(video.activeCount("seeked")).toBe(0);
+    expect(video.activeCount("loadeddata")).toBe(0);
+    expect(video.activeCount("error")).toBe(0);
+  });
+
+  it("times out a seek that never emits a completion event", async () => {
+    const video = new FakeVideo();
+    video.readyState = 1;
+    await expect(
+      seekVideoTo(
+        video as unknown as HTMLVideoElement,
+        1,
+        new AbortController().signal,
+        5
+      )
+    ).rejects.toHaveProperty("name", "TimeoutError");
     expect(video.activeCount("seeked")).toBe(0);
     expect(video.activeCount("loadeddata")).toBe(0);
     expect(video.activeCount("error")).toBe(0);

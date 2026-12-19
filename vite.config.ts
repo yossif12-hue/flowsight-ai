@@ -130,12 +130,27 @@ function vitePluginManusDebugCollector(): Plugin {
           return;
         }
 
+        const maxBodyBytes = 1 * 1024 * 1024;
         let body = "";
+        let bodyBytes = 0;
+        let tooLarge = false;
         req.on("data", chunk => {
+          bodyBytes += Buffer.byteLength(chunk);
+          if (bodyBytes > maxBodyBytes) {
+            tooLarge = true;
+            return;
+          }
           body += chunk.toString();
         });
 
         req.on("end", () => {
+          if (tooLarge) {
+            res.writeHead(413, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({ success: false, error: "Payload too large" })
+            );
+            return;
+          }
           try {
             const payload = JSON.parse(body);
             handlePayload(payload);
