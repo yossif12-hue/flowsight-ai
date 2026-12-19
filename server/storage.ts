@@ -21,7 +21,21 @@ function getForgeConfig() {
 }
 
 function normalizeKey(relKey: string): string {
-  return relKey.replace(/^\/+/, "");
+  if (typeof relKey !== "string") {
+    throw new Error("Storage key must be a string");
+  }
+  const normalized = relKey.replace(/^\/+/, "");
+  if (
+    !normalized ||
+    normalized.includes("\\") ||
+    normalized
+      .split("/")
+      .some(segment => segment === "" || segment === "." || segment === "..") ||
+    /[\u0000-\u001f\u007f]/.test(normalized)
+  ) {
+    throw new Error("Storage key contains an unsafe path");
+  }
+  return normalized;
 }
 
 function ensureSpacePrefix(

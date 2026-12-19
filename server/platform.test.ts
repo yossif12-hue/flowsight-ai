@@ -143,6 +143,23 @@ describe("current platform integration", () => {
       new URL(String(request.mock.calls[6][0])).searchParams.get("expires")
     ).toBe("3600");
   });
+  it("rejects unsafe storage paths before making any remote request", async () => {
+    vi.stubEnv("MANUS_API_URL", "https://api.example");
+    vi.stubEnv("MANUS_API_KEY", "test-only");
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+
+    await expect(
+      storagePutPublic("images/../private/secret.txt", "x")
+    ).rejects.toThrow("unsafe path");
+    await expect(storagePutPrivate("images\\secret.txt", "x")).rejects.toThrow(
+      "unsafe path"
+    );
+    await expect(storageGetSignedUrl("private//secret.txt")).rejects.toThrow(
+      "unsafe path"
+    );
+    expect(request).not.toHaveBeenCalled();
+  });
   it("uses a distinct secure app cookie behind the HTTPS Preview proxy", () => {
     expect(COOKIE_NAME).not.toBe("app_session_id");
     expect(
