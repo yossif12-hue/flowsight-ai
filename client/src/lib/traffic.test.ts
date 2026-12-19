@@ -6,6 +6,7 @@ import {
   reportCsv,
   seekVideoTo,
   summarize,
+  syncVideoToFrame,
   waitForVideoMetadata,
   type Detection,
 } from "./traffic";
@@ -252,6 +253,29 @@ describe("traffic analysis helpers", () => {
     expect(video.activeCount("seeked")).toBe(0);
     expect(video.activeCount("loadeddata")).toBe(0);
     expect(video.activeCount("error")).toBe(0);
+  });
+
+  it("does not rewind an inference seek to a stale displayed frame", () => {
+    const video = new FakeVideo();
+    video.readyState = 2;
+    video.currentTime = 0.35;
+    Object.defineProperty(video, "paused", { value: true });
+
+    syncVideoToFrame(
+      video as unknown as HTMLVideoElement,
+      0,
+      false,
+      true
+    );
+    expect(video.currentTime).toBe(0.35);
+
+    syncVideoToFrame(
+      video as unknown as HTMLVideoElement,
+      0,
+      false,
+      false
+    );
+    expect(video.currentTime).toBe(0);
   });
 
   it("times out a seek that never emits a completion event", async () => {

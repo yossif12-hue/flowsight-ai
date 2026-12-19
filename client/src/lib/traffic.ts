@@ -70,6 +70,25 @@ export function nearestTrackId(
   return best?.id ?? null;
 }
 
+/** Keep the displayed frame in sync only while inference is not controlling seeks. */
+export function syncVideoToFrame(
+  video: HTMLVideoElement,
+  frameTime: number,
+  isSample: boolean,
+  isRunning: boolean
+) {
+  if (
+    isSample ||
+    isRunning ||
+    !Number.isFinite(frameTime) ||
+    video.readyState < 1 ||
+    !video.paused
+  )
+    return;
+  const target = Math.max(0, Math.min(frameTime, video.duration || frameTime));
+  if (Math.abs(video.currentTime - target) > 0.05) video.currentTime = target;
+}
+
 /** Greedy one-to-one, same-class association; no previous detection or ID can be reused in a frame. */
 export function assignTrackIds(
   candidates: Omit<Detection, "id">[],

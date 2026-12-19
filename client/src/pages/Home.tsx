@@ -36,6 +36,7 @@ import {
   isSupportedVideo,
   reportCsv,
   summarize,
+  syncVideoToFrame,
   type Detection,
   type FrameResult,
 } from "@/lib/traffic";
@@ -137,14 +138,7 @@ export default function Home() {
       }
     };
     const syncFrame = () => {
-      if (!sample && frame && video.readyState >= 1 && video.paused) {
-        const target = Math.max(
-          0,
-          Math.min(frame.time, video.duration || frame.time)
-        );
-        if (Math.abs(video.currentTime - target) > 0.05)
-          video.currentTime = target;
-      }
+      syncVideoToFrame(video, frame.time, sample, running);
       draw();
     };
     syncFrame();
@@ -156,7 +150,7 @@ export default function Home() {
       video.removeEventListener("seeked", draw);
       window.removeEventListener("resize", draw);
     };
-  }, [frame, url, sample]);
+  }, [frame, url, sample, running]);
   useEffect(() => {
     const video = videoRef.current;
     if (!video || sample || results.length === 0) return;
