@@ -87,12 +87,14 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null),
     inputRef = useRef<HTMLInputElement>(null),
     abortRef = useRef<AbortController | null>(null),
+    runGenerationRef = useRef(0),
     overlayRef = useRef<HTMLCanvasElement>(null);
   const frames = sample ? sampleFrames : results,
     summary = useMemo(() => summarize(frames), [frames]),
     frame = frames[activeFrame] ?? frames[0];
   useEffect(() => {
     return () => {
+      runGenerationRef.current += 1;
       abortRef.current?.abort();
       if (url) URL.revokeObjectURL(url);
     };
@@ -175,6 +177,7 @@ export default function Home() {
   }, [results, sample]);
   function choose(f?: File) {
     if (!f) return;
+    runGenerationRef.current += 1;
     abortRef.current?.abort();
     setRunning(false);
     setError("");
@@ -196,6 +199,7 @@ export default function Home() {
   async function run() {
     if (!videoRef.current || !file) return;
     abortRef.current?.abort();
+    const generation = ++runGenerationRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
@@ -209,21 +213,29 @@ export default function Home() {
       await analyzeVideo(
         videoRef.current,
         r => {
+          if (runGenerationRef.current !== generation) return;
           collected.push(r);
           setResults([...collected]);
           setActiveFrame(collected.length - 1);
         },
-        setStatus,
-        setProgress,
+        status => {
+          if (runGenerationRef.current === generation) setStatus(status);
+        },
+        p => {
+          if (runGenerationRef.current === generation) setProgress(p);
+        },
         controller.signal
       );
     } catch (e) {
-      if (!controller.signal.aborted)
+      if (runGenerationRef.current === generation && !controller.signal.aborted)
         setError(
           e instanceof Error ? e.message : "Analysis failed. Try another video."
         );
     } finally {
-      setRunning(false);
+      if (runGenerationRef.current === generation) {
+        setRunning(false);
+        abortRef.current = null;
+      }
     }
   }
   function download(kind: "csv" | "json") {

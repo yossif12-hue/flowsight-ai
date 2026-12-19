@@ -87,6 +87,30 @@ describe("traffic analysis helpers", () => {
     ).toMatch(/200 MB/);
   });
 
+  it("requires a valid video MIME or extension and accepts the exact size limit", () => {
+    expect(
+      isSupportedVideo({
+        name: "spoof.mp4",
+        type: "image/png",
+        size: 1024,
+      } as File)
+    ).toMatch(/Unsupported/);
+    expect(
+      isSupportedVideo({
+        name: "boundary.webm",
+        type: "video/webm",
+        size: 200 * 1024 * 1024,
+      } as File)
+    ).toBeNull();
+    expect(
+      isSupportedVideo({
+        name: "UPPER.OGG",
+        type: "",
+        size: 1,
+      } as File)
+    ).toBeNull();
+  });
+
   it("matches a nearby prior track and returns null when none is close", () => {
     const prior: Detection[] = [
       { id: 8, class: "car", score: 0.9, x: 10, y: 10, width: 20, height: 10 },
@@ -121,6 +145,23 @@ describe("traffic analysis helpers", () => {
     expect(result.detections.map(d => d.id)).toEqual([8, 9]);
     expect(new Set(result.detections.map(d => d.id)).size).toBe(2);
     expect(result.nextId).toBe(10);
+  });
+
+  it("does not associate different classes or equal-distance candidates incorrectly", () => {
+    const previous: Detection[] = [
+      { id: 3, class: "car", score: 0.9, x: 0, y: 0, width: 10, height: 10 },
+      { id: 4, class: "bus", score: 0.9, x: 10, y: 0, width: 10, height: 10 },
+    ];
+    const result = assignTrackIds(
+      [
+        { class: "bus", score: 0.9, x: 0, y: 0, width: 10, height: 10 },
+        { class: "car", score: 0.9, x: 5, y: 0, width: 10, height: 10 },
+      ],
+      previous,
+      5
+    );
+    expect(result.detections.map(d => d.id)).toEqual([4, 3]);
+    expect(result.nextId).toBe(5);
   });
 
   it("waits for metadata and rejects invalid durations", async () => {
@@ -277,6 +318,27 @@ describe("traffic analysis helpers", () => {
       { seconds: 10, flow: 1 },
     ]);
     expect(result.congestion).toBe("Low");
+  });
+
+  it("summarizes a large sampled session without changing track uniqueness", () => {
+    const results = Array.from({ length: 600 }, (_, index) => ({
+      time: index * 1.25,
+      detections: Array.from({ length: 30 }, (_, id) => ({
+        id: id + 1,
+        class: (["car", "motorcycle", "bus", "truck"] as const)[id % 4],
+        score: 0.42,
+        x: id * 4,
+        y: id * 3,
+        width: 20,
+        height: 10,
+      })),
+    }));
+    const summary = summarize(results);
+    expect(summary.total).toBe(30);
+    expect(summary.timeline.length).toBeGreaterThan(50);
+    expect(summary.peak).toBe(240);
+    expect(summary.density).toBe(100);
+    expect(summary.counts).toEqual({ car: 8, motorcycle: 8, bus: 7, truck: 7 });
   });
 
   it("exports the key summary metrics in CSV form", () => {
