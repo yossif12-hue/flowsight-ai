@@ -78,8 +78,11 @@ Current scope: one local video at a time, sampled-frame object detection, approx
 
 ## Attribution
 
-Created by **Yossif Alkfas**. Site developer: **Yossif Alkfas**.
 
 ## License
 
-MIT License — see [LICENSE](./LICENSE).
+All rights reserved. See [`LICENSE`](./LICENSE) for the terms.
+
+## Attribution
+
+This project was made by **Yossif Alkfas**. Phone number: **01270903132**.
